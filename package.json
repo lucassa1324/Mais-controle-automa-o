@@ -7,9 +7,10 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node test/runtime.test.mjs && node test/flow.test.mjs && node test/batch.test.mjs && node test/appsheet.test.mjs && node test/pedido.test.mjs"
+    "test": "node test/runtime.test.mjs && node test/flow.test.mjs && node test/batch.test.mjs && node test/appsheet.test.mjs && node test/pedido.test.mjs && node test/saida.test.mjs && node test/deposito.test.mjs && node test/fabricacao.test.mjs && node test/transfer.test.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "jsdom": "^31.0.0"
   }
 }

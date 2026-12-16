@@ -10,7 +10,7 @@ const outFile = path.join(root, 'dist', 'bundle.user.js');
 const HEADER = `// ==UserScript==
 // @name         Mais_Controle_Automação_de_Transferência
 // @namespace    http://tampermonkey.net/
-// @version      2026-10-29-v15
+// @version      2026-11-17-v25
 // @description  Automação de transferência com atalho, painel flutuante, lotes de 10, índices, ordenação A-Z e ponte Clipboard (ERP Mais Controle + AppSheet)
 // @match        https://acessar.maiscontroleerp.com.br/*
 // @match        https://www.appsheet.com/*

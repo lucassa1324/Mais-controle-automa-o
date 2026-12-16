@@ -15,6 +15,14 @@ export const CLIPBOARD_SOURCE = 'APPSHEET_MAIS_CONTROLE';
 export const PROGRESS_KEY = 'insumos_transferencia_progresso';
 export const PEDIDO_PROGRESS_KEY = 'insumos_pedido_progresso';
 export const POSITION_KEY = 'mc_automation_panel_position';
+export const PANEL_STATE_KEY = 'mc_automation_panel_state';
+export const SAIDA_STORAGE_KEY = 'insumos_saida_mensal';
+export const SAIDA_PROGRESS_KEY = 'insumos_saida_progresso';
+export const SAIDA_STATE_KEY = 'saida_mensal_estado';
+export const DEPOSITO_STATE_KEY = 'deposito_baixa_estado';
+export const FABRICACAO_CATALOGO_KEY = 'mc_fabricacao_catalogo';
+export const FABRICACAO_DRAFT_KEY = 'mc_fabricacao_draft';
+export const FABRICACAO_PRODUCAO_KEY = 'mc_fabricacao_producao';
 
 export const BATCH_SIZE = 10;
 export const OBSERVER_DELAY = 700;

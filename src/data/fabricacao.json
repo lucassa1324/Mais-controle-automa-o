@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "insumos": {
+    "MAT100": {
+      "code": "MAT100",
+      "name": "Tubo galvanizado 1/2 (6m)"
+    },
+    "MAT101": {
+      "code": "MAT101",
+      "name": "Luva de reducao galvanizada"
+    },
+    "MAT102": {
+      "code": "MAT102",
+      "name": "Joelho galvanizado"
+    },
+    "MAT001": {
+      "code": "MAT001",
+      "name": "Redução galvanizada"
+    },
+    "MAT501": {
+      "code": "MAT501",
+      "name": "Redução galvanizada 1x3/4"
+    },
+    "MAT096": {
+      "code": "MAT096",
+      "name": "Joelho galvanizado de 1.1/2"
+    },
+    "MAT474": {
+      "code": "MAT474",
+      "name": "Valvula de retenção de PVC roscavel 2\" azul"
+    },
+    "MAT064": {
+      "code": "MAT064",
+      "name": "Clorador"
+    },
+    "MAT423": {
+      "code": "MAT423",
+      "name": "Curva galvanizada 45° de 2\""
+    }
+  },
+  "produtos": {
+    "chafariz": {
+      "name": "Chafariz",
+      "insumos": [
+        {
+          "code": "MAT096",
+          "quantity": 1
+        },
+        {
+          "code": "MAT501",
+          "quantity": 2
+        }
+      ]
+    },
+    "cavalete": {
+      "name": "Cavalete",
+      "insumos": [
+        {
+          "code": "MAT064",
+          "quantity": 1
+        },
+        {
+          "code": "MAT423",
+          "quantity": 2
+        },
+        {
+          "code": "MAT474",
+          "quantity": 1
+        }
+      ]
+    }
+  }
+}

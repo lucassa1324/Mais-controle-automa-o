@@ -15,6 +15,8 @@ import { setupCopiarAppSheet } from './appsheet'
 import { fillObservacoes, setupPreencherTransferencia } from './preencher'
 import { setupSortingAndIndexes } from './tables'
 import './automation'
+import './saida'
+import './deposito'
 
 
 let observacoesTimer = null;
@@ -304,8 +306,41 @@ document.addEventListener(
 
 
 /* =========================================================
-   OBSERVER
-   ========================================================= */
+    OBSERVER
+    ========================================================= */
+
+/*
+ * Navegacao do ERP e por hash (#/app/inventories/...).
+ *
+ * Ao trocar de tela o React substitui a arvore inteira
+ * e o nosso chrome (botao A-Z, indice) vai embora junto.
+ * O MutationObserver costuma cobrir isso, mas o
+ * hashchange garante o re-setup de forma deterministica.
+ */
+window.addEventListener(
+    'hashchange',
+    () => {
+
+        if (
+            !appState.extensionEnabled ||
+            appState.automationState === 'running'
+        ) {
+            return;
+        }
+
+
+        setTimeout(
+            () => {
+                try {
+                    setupAutomationButtons();
+                } catch (e) { }
+            },
+            OBSERVER_DELAY
+        );
+
+    }
+);
+
 
 const observer =
     new MutationObserver(

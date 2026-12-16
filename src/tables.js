@@ -5,6 +5,13 @@
 import { UI_CLASS } from './config'
 import { appState, registerControls } from './state'
 import { cleanText, extractMatCode } from './utils'
+import {
+    isDepositoExitScreen,
+    isInsideDialogContainer,
+    isInsideAdicionarInsumoModal,
+    isTransferenciaScreen
+} from './pages'
+
 
 export function getRelevantTables() {
 
@@ -27,10 +34,60 @@ export function getRelevantTables() {
              * é candidata.
              */
 
-            return /MAT\s*[-_]?\s*\d+/i
-                .test(text);
+            if (/MAT\s*[-_]?\s*\d+/i
+                .test(text)
+            ) {
+                return true;
+            }
+
+
+            /*
+             * Na tela de Transferencia (rota hash
+             * #/app/inventories/transfer) a listagem
+             * pode vir SEM o codigo MAT — usamos o
+             * cabecalho "QTDE A TRANSFERIR" como sinal
+             * de que e a tabela de itens.
+             */
+
+            return isTransferenciaScreen() &&
+                /qtde\s+a\s+transfer/i.test(text);
         }
     );
+}
+
+
+/*
+ * Onde o nosso chrome de tabela (índice +
+ * botão ordenar) pode aparecer:
+ *
+ * - NUNCA dentro de modal/dialog (modal de
+ *   saída, pedido, etc.);
+ * - NUNCA na tela de saída do estoque
+ *   (#/app/inventories/exit — depósito
+ *   / DAR SAÍDA);
+ * - EXCEÇÃO: na rota nova da transferência
+ *   (#/app/inventories/transfer/new) a TELA
+ *   INTEIRA é um dialog MUI full-screen — a
+ *   listagem de itens vive "dentro de um
+ *   dialog" sem ser a modal de busca. Ali o
+ *   chrome é permitido, desde que não seja a
+ *   modal "Adicionar Insumo".
+ */
+export function canRenderTableChrome(table) {
+
+    if (isDepositoExitScreen())
+        return false;
+
+    if (isInsideDialogContainer(table)) {
+
+        if (!isTransferenciaScreen())
+            return false;
+
+        if (isInsideAdicionarInsumoModal(table))
+            return false;
+    }
+
+    return true;
 }
 
 
@@ -52,7 +109,76 @@ export function hasIndexHeader(table) {
 }
 
 
+/*
+ * Tira o índice e o botão de ordenar de uma tabela
+ * onde o chrome não é permitido (ex.: tabela
+ * da modal de saída ou da tela do depósito).
+ */
+/*
+ * Ancora onde o botao de ordenar fica:
+ *
+ * - tabela dentro de .MuiTableContainer-root (sticky
+ *   header do ERP): o botao fica ANTES do container,
+ *   fora do alcance do re-render que o React faz
+ *   dentro do container (senao ele some ao digitar
+ *   quantidades / re-renderizar linhas);
+ * - tabela "solta": botao fica antes dela mesmo.
+ */
+export function getSortWrapperAnchor(table) {
+
+    const parent =
+        table?.parentElement;
+
+    if (
+        parent &&
+        /MuiTableContainer-root/i.test(
+            String(parent.className || '')
+        )
+    ) {
+        return parent;
+    }
+
+    return table;
+}
+
+
+export function removeTableChrome(table) {
+
+    if (!table || typeof table.querySelectorAll !== 'function')
+        return;
+
+    table
+        .querySelectorAll(
+            '.mc-index-header, .mc-index-cell'
+        )
+        .forEach(
+            el => el.remove?.()
+        );
+
+    const anchor =
+        getSortWrapperAnchor(table);
+
+    const previous =
+        anchor.previousElementSibling;
+
+    if (
+        previous &&
+        previous.classList?.contains(UI_CLASS) &&
+        previous.querySelector?.('.mc-sort-button')
+    ) {
+        previous.remove?.();
+    }
+}
+
+
 export function ensureIndexColumn(table) {
+
+    if (
+        table &&
+        !canRenderTableChrome(table)
+    ) {
+        return;
+    }
 
     const headerRow =
         table.querySelector(
@@ -170,7 +296,23 @@ export function getBodyRows(table) {
 
     /*
      * Somente linhas de materiais.
+     *
+     * Na tela de Transferencia (rota hash
+     * #/app/inventories/transfer) a linha pode
+     * nao exibir o codigo MAT — nesse caso
+     * aceitamos qualquer linha com celulas.
      */
+
+    if (isTransferenciaScreen()) {
+
+        return rows.filter(
+            row =>
+                row.querySelectorAll(
+                    'td'
+                )
+                .length > 0
+        );
+    }
 
     return rows.filter(
         row => {
@@ -305,8 +447,34 @@ export function getNameForRow(row) {
         );
 
 
-    if (!codeMatch)
+    if (!codeMatch) {
+
+        /*
+         * Sem MAT: usa as celulas da linha em bruto
+         * (cleanText colapsa os separadores de celula),
+         * descartando pedacos que sao so numero
+         * (indice gerado por nos, quantidades etc.) —
+         * senao o indice "1", "2", "3..." dominaria a
+         * ordenacao alfabetica e a tabela nunca
+         * mudaria de lugar.
+         */
+
+        const parts = String(
+            row.innerText || ''
+        )
+            .split(/[\t\n\r]+/)
+            .map(part => part.trim())
+            .filter(
+                part =>
+                    part &&
+                    !/^\d+([.,]\d+)?$/.test(part)
+            );
+
+        if (parts.length)
+            return cleanText(parts.join(' ')).toLowerCase();
+
         return text.toLowerCase();
+    }
 
 
     /*
@@ -433,20 +601,45 @@ export function addSortButton(table) {
 
 
     if (
-        table.dataset.mcSortButtonAdded ===
-        'true'
+        table &&
+        !canRenderTableChrome(table)
     ) {
         return;
     }
 
 
-    /*
-     * Primeiro garante os índices.
-     */
-
     ensureIndexColumn(
         table
     );
+
+
+    const anchor =
+        getSortWrapperAnchor(table);
+
+
+    /*
+     * Auto-reparo: o React pode remover o nosso
+     * wrapper num re-render da tabela (a flag
+     * `mcSortButtonAdded` fica no <table>, que ele
+     * costuma preservar). Se o botao nao esta mais
+     * no DOM, recriamos em vez de simplesmente
+     * respeitar a flag.
+     */
+
+    const existing =
+        anchor.previousElementSibling;
+
+    if (
+        existing &&
+        existing.classList?.contains(UI_CLASS) &&
+        existing.querySelector?.('.mc-sort-button')
+    ) {
+
+        table.dataset.mcSortButtonAdded =
+            'true';
+
+        return;
+    }
 
 
     const wrapper =
@@ -523,17 +716,21 @@ export function addSortButton(table) {
 
 
     /*
-     * O botão fica antes da tabela.
+     * O botão fica antes da tabela — ou, quando a
+     * tabela vive num container MUI (sticky header),
+     * antes do próprio container (fora do re-render
+     * do React).
      *
      * Isso funciona tanto:
      *
      * - na tela da solicitação
      * - na tela dos insumos adicionados
+     * - na tela de transferência (#/app/inventories/transfer)
      */
 
-    table.parentElement?.insertBefore(
+    anchor.parentElement?.insertBefore(
         wrapper,
-        table
+        anchor
     );
 
 
@@ -547,7 +744,10 @@ export function sortRelevantTables(
 ) {
 
     const tables =
-        getRelevantTables();
+        getRelevantTables()
+            .filter(
+                canRenderTableChrome
+            );
 
     const direction =
         ascending !== false;
@@ -585,19 +785,30 @@ export function setupSortingAndIndexes() {
     }
 
 
-    getRelevantTables().forEach(
-        table => {
+    getRelevantTables()
+        .forEach(
+            table => {
 
-            ensureIndexColumn(
-                table
-            );
+                if (
+                    !canRenderTableChrome(table)
+                ) {
+
+                    removeTableChrome(table);
+
+                    return;
+                }
 
 
-            addSortButton(
-                table
-            );
-        }
-    );
+                ensureIndexColumn(
+                    table
+                );
+
+
+                addSortButton(
+                    table
+                );
+            }
+        );
 }
 
 

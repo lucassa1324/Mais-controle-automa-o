@@ -1,5 +1,5 @@
 ﻿import { BATCH_SIZE, ERP } from './config'
-import { appState, registerControls } from './state'
+import { appState, controls, registerControls } from './state'
 import { getCodesFromStorage, getProgress, resetProgress, saveProgress } from './storage'
 import { addLog, setPanelMessage, showToast, updatePanel } from './panel'
 import { clearSearch, commitBatch, getAdicionarInsumoSearchInput, openAdicionarInsumoModal, searchMaterial, selectMaterialRow, waitForAdicionarInsumoModal, waitForMaterialRow } from './erp'
@@ -479,6 +479,13 @@ export function pauseAutomation() {
         return pausePedidoAutomation();
 
     if (
+        appState.activeFlow === 'saida' &&
+        typeof controls.pauseSaida === 'function'
+    ) {
+        return controls.pauseSaida();
+    }
+
+    if (
         appState.automationState === 'running'
     ) {
 
@@ -517,6 +524,13 @@ export function cancelAutomation() {
     if (appState.activeFlow === 'pedido')
         return cancelPedidoAutomation();
 
+    if (
+        appState.activeFlow === 'saida' &&
+        typeof controls.cancelSaida === 'function'
+    ) {
+        return controls.cancelSaida();
+    }
+
     appState.stopRequested = true;
     appState.pauseRequested = false;
 
@@ -552,6 +566,13 @@ export function restartAutomation() {
 
     if (appState.activeFlow === 'pedido')
         return restartPedidoAutomation();
+
+    if (
+        appState.activeFlow === 'saida' &&
+        typeof controls.restartSaida === 'function'
+    ) {
+        return controls.restartSaida();
+    }
 
     appState.stopRequested = true;
     appState.pauseRequested = false;

@@ -15,7 +15,7 @@ export const appState = {
     // idle | running | paused | waitingAdd | cancelled | completed
     automationState: 'idle',
 
-    // transfer | pedido
+    // transfer | pedido | saida | deposito
     activeFlow: 'transfer',
 
     // Resumo da ultima copia (usado pelo painel no AppSheet)
@@ -43,7 +43,19 @@ export const controls = {
     pause: null,
     cancel: null,
     restart: null,
-    copyAppSheet: null
+    copyAppSheet: null,
+    loadSaida: null,
+    clearSaida: null,
+    playSaida: null,
+    pauseSaida: null,
+    cancelSaida: null,
+    restartSaida: null,
+    playDeposito: null,
+    fillDeposito: null,
+    pauseDeposito: null,
+    cancelDeposito: null,
+    restartDeposito: null,
+    setDepositoPercent: null
 };
 
 export function registerControls(next) {

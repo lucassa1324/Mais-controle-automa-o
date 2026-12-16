@@ -2,7 +2,7 @@
    ARMAZENAMENTO COMPARTILHADO (GM_* + localStorage)
    ========================================================= */
 
-import { CLIPBOARD_SOURCE, PEDIDO_PROGRESS_KEY, POSITION_KEY, PROGRESS_KEY, STORAGE_KEY } from './config'
+import { CLIPBOARD_SOURCE, DEPOSITO_STATE_KEY, FABRICACAO_CATALOGO_KEY, FABRICACAO_DRAFT_KEY, FABRICACAO_PRODUCAO_KEY, PANEL_STATE_KEY, PEDIDO_PROGRESS_KEY, POSITION_KEY, PROGRESS_KEY, SAIDA_PROGRESS_KEY, SAIDA_STATE_KEY, SAIDA_STORAGE_KEY, STORAGE_KEY } from './config'
 import { normalizeMatCode } from './utils'
 
 /*
@@ -516,27 +516,455 @@ export function clearPedidoProgress() {
 }
 
 
-export function loadPanelPosition() {
+/* =========================================================
+   ITENS DA SAIDA MENSAL (independente)
+   ========================================================= */
+
+export function getSaidaPayload() {
+    try {
+        const data = getStorageData(SAIDA_STORAGE_KEY, null);
+        return parsePayload(data);
+    } catch (e) {
+        return {
+            metadata: emptyMetadata(),
+            items: {}
+        };
+    }
+}
+
+
+export function getSaidaItemsFromStorage() {
+    return getSaidaPayload().items;
+}
+
+
+export function getSaidaCodesFromStorage() {
+    try {
+        return Object.keys(getSaidaItemsFromStorage())
+            .map(key => String(key || '').trim())
+            .filter(Boolean);
+    } catch (e) {
+        return [];
+    }
+}
+
+
+export function saveSaidaItems(items) {
+
+    const normalized = normalizeClipboardItems(items);
+
+    const count = Object.keys(normalized).length;
+
+    if (!count)
+        return 0;
+
+    removeStorageData(SAIDA_STORAGE_KEY);
+
+    saveStorageData(SAIDA_STORAGE_KEY, {
+        source: 'SAIDA_MENSAL',
+        timestamp: Date.now(),
+        metadata: emptyMetadata(),
+        items: normalized
+    });
+
+    resetSaidaProgress(count);
+
+    return count;
+}
+
+
+export function clearSaidaData() {
+    removeStorageData(SAIDA_STORAGE_KEY);
+    clearSaidaProgress();
+}
+
+
+export function getSaidaProgress(total) {
+    return readProgress(SAIDA_PROGRESS_KEY, total);
+}
+
+
+export function saveSaidaProgress(
+    nextIndex,
+    total,
+    paused = false,
+    notFound = null
+) {
+    writeProgress(
+        SAIDA_PROGRESS_KEY,
+        nextIndex,
+        total,
+        paused,
+        notFound
+    );
+}
+
+
+export function resetSaidaProgress(total) {
+    clearStoredProgress(SAIDA_PROGRESS_KEY, total);
+}
+
+
+export function clearSaidaProgress() {
+    removeStorageData(SAIDA_PROGRESS_KEY);
+}
+
+
+/* =========================================================
+    ESTADO DA SAIDA MENSAL (codigos adicionados)
+    ========================================================= */
+
+function normalizeSaidaState(raw) {
+
+    const state = {
+        added: [],
+        batches: 0
+    };
+
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+        return state;
+
+    if (Array.isArray(raw.added))
+        state.added =
+            raw.added
+                .map(code => String(code || '').trim())
+                .filter(Boolean);
+
+    const batches = Number(raw.batches);
+
+    if (Number.isFinite(batches) && batches >= 0)
+        state.batches = Math.floor(batches);
+
+    return state;
+}
+
+
+export function getSaidaState() {
+
+    try {
+        return normalizeSaidaState(
+            getStorageData(SAIDA_STATE_KEY, null)
+        );
+
+    } catch (e) {
+        return normalizeSaidaState(null);
+    }
+}
+
+
+export function saveSaidaState(partial) {
+
+    const next = normalizeSaidaState({
+        ...getSaidaState(),
+        ...(partial && typeof partial === 'object' ? partial : {})
+    });
+
+    saveStorageData(SAIDA_STATE_KEY, next);
+
+    return next;
+}
+
+
+export function resetSaidaAdded() {
+    saveStorageData(SAIDA_STATE_KEY, normalizeSaidaState(null));
+}
+
+
+/* =========================================================
+    ESTADO DA BAIXA POR DEPOSITO (independente)
+    ========================================================= */
+
+const DEPOSITO_PERCENTS = [10, 25, 50, 75];
+
+const DEPOSITO_PHASES = [
+    'idle',
+    'adding',
+    'added',
+    'filled',
+    'error'
+];
+
+function normalizeDepositoState(raw) {
+
+    const state = {
+        percent: 50,
+        phase: 'idle',
+        added: [],
+        fills: {},
+        batches: 0
+    };
+
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+        return state;
+
+    const percent = Number(raw.percent);
+
+    if (DEPOSITO_PERCENTS.includes(percent))
+        state.percent = percent;
+
+    if (DEPOSITO_PHASES.includes(raw.phase))
+        state.phase = raw.phase;
+
+    if (Array.isArray(raw.added))
+        state.added =
+            raw.added
+                .map(code => String(code || '').trim())
+                .filter(Boolean);
+
+    if (
+        raw.fills &&
+        typeof raw.fills === 'object' &&
+        !Array.isArray(raw.fills)
+    ) {
+        state.fills = raw.fills;
+    }
+
+    const batches = Number(raw.batches);
+
+    if (Number.isFinite(batches) && batches >= 0)
+        state.batches = Math.floor(batches);
+
+    return state;
+}
+
+
+export function getDepositoState() {
+
+    try {
+        return normalizeDepositoState(
+            getStorageData(DEPOSITO_STATE_KEY, null)
+        );
+
+    } catch (e) {
+        return normalizeDepositoState(null);
+    }
+}
+
+
+export function saveDepositoState(partial) {
+
+    const next = normalizeDepositoState({
+        ...getDepositoState(),
+        ...(partial && typeof partial === 'object' ? partial : {})
+    });
+
+    saveStorageData(DEPOSITO_STATE_KEY, next);
+
+    return next;
+}
+
+
+export function addDepositoAddedCode(code) {
+
+    const clean = String(code || '').trim();
+
+    if (!clean)
+        return false;
+
+    const state = getDepositoState();
+
+    if (state.added.includes(clean))
+        return false;
+
+    saveDepositoState({
+        added: [...state.added, clean]
+    });
+
+    return true;
+}
+
+
+export function clearDepositoState() {
+    removeStorageData(DEPOSITO_STATE_KEY);
+}
+
+
+export function resetDepositoAdded(percentToKeep = null) {
+
+    const percent =
+        percentToKeep ??
+        getDepositoState().percent;
+
+    saveStorageData(
+        DEPOSITO_STATE_KEY,
+        normalizeDepositoState({ percent })
+    );
+}
+
+
+/* =========================================================
+    CATALOGO DA FABRICACAO (produtos + insumos) e RASCUNHO
+    ========================================================= */
+
+export function getFabricacaoCatalogoData() {
+    try {
+        const data = getStorageData(FABRICACAO_CATALOGO_KEY, null);
+        return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+
+export function saveFabricacaoCatalogoData(catalogo) {
+
+    removeStorageData(FABRICACAO_CATALOGO_KEY);
+
+    saveStorageData(FABRICACAO_CATALOGO_KEY, catalogo);
+
+    return catalogo;
+}
+
+
+export function getFabricacaoDraft() {
+    try {
+        return getStorageData(FABRICACAO_DRAFT_KEY, null);
+    } catch (e) {
+        return null;
+    }
+}
+
+
+export function saveFabricacaoDraft(draft) {
+
+    removeStorageData(FABRICACAO_DRAFT_KEY);
+
+    saveStorageData(FABRICACAO_DRAFT_KEY, draft);
+
+    return draft;
+}
+
+
+export function getFabricacaoProducao() {
+    try {
+        return getStorageData(FABRICACAO_PRODUCAO_KEY, null);
+    } catch (e) {
+        return null;
+    }
+}
+
+
+export function saveFabricacaoProducao(producao) {
+
+    removeStorageData(FABRICACAO_PRODUCAO_KEY);
+
+    saveStorageData(FABRICACAO_PRODUCAO_KEY, producao);
+
+    return producao;
+}
+
+
+/* =========================================================
+    LAYOUT DO PAINEL (posicao, tamanho e aba ativa)
+    ========================================================= */
+
+function toFiniteNumber(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+}
+
+
+function normalizePanelState(raw) {
+
+    const state = {
+        left: null,
+        top: null,
+        width: null,
+        height: null,
+        activeTab: 'transferencia'
+    };
+
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+
+        state.left = toFiniteNumber(raw.left);
+        state.top = toFiniteNumber(raw.top);
+        state.width = toFiniteNumber(raw.width);
+        state.height = toFiniteNumber(raw.height);
+
+        if (raw.activeTab === 'deposito')
+            state.activeTab = 'deposito';
+
+        if (raw.activeTab === 'fabricacao')
+            state.activeTab = 'fabricacao';
+    }
+
+    return state;
+}
+
+
+export function loadPanelState() {
 
     try {
 
-        const pos = getStorageData(POSITION_KEY, null);
+        const saved =
+            getStorageData(PANEL_STATE_KEY, null);
 
-        if (!pos) return null;
+        const legacy =
+            getStorageData(POSITION_KEY, null);
 
-        if (
-            !Number.isFinite(pos.left) ||
-            !Number.isFinite(pos.top)
-        ) {
-            return null;
-        }
+        const source = {
+            ...(legacy && typeof legacy === 'object' ? legacy : {}),
+            ...(saved && typeof saved === 'object' ? saved : {})
+        };
 
-        return pos;
+        return normalizePanelState(source);
 
     } catch (e) {
 
+        return normalizePanelState(null);
+    }
+}
+
+
+export function savePanelState(partial) {
+
+    const current = loadPanelState();
+
+    const next = normalizePanelState({
+        ...current,
+        ...(partial && typeof partial === 'object' ? partial : {})
+    });
+
+    saveStorageData(PANEL_STATE_KEY, next);
+
+    return next;
+}
+
+
+export function loadActiveTab() {
+    return loadPanelState().activeTab;
+}
+
+
+export function saveActiveTab(tab) {
+    savePanelState({
+        activeTab:
+            tab === 'deposito'
+                ? 'deposito'
+                : tab === 'fabricacao'
+                    ? 'fabricacao'
+                    : 'transferencia'
+    });
+}
+
+
+export function loadPanelPosition() {
+
+    const state = loadPanelState();
+
+    if (
+        state.left === null ||
+        state.top === null
+    ) {
         return null;
     }
+
+    return {
+        left: state.left,
+        top: state.top,
+        width: state.width,
+        height: state.height
+    };
 }
 
 
@@ -547,13 +975,33 @@ export function savePanelPosition(panel) {
     const rect =
         panel.getBoundingClientRect();
 
-    saveStorageData(
-        POSITION_KEY,
-        {
-            left: Math.round(rect.left),
-            top: Math.round(rect.top)
-        }
-    );
+    const collapsed =
+        typeof panel.classList?.contains === 'function' &&
+        panel.classList.contains('mc-collapsed');
+
+    const partial = {
+        left: Math.round(rect.left),
+        top: Math.round(rect.top)
+    };
+
+    if (!collapsed) {
+
+        const width =
+            toFiniteNumber(panel.offsetWidth) ??
+            toFiniteNumber(rect.width);
+
+        const height =
+            toFiniteNumber(panel.offsetHeight) ??
+            toFiniteNumber(rect.height);
+
+        if (width !== null && width > 0)
+            partial.width = Math.round(width);
+
+        if (height !== null && height > 0)
+            partial.height = Math.round(height);
+    }
+
+    savePanelState(partial);
 }
 
 

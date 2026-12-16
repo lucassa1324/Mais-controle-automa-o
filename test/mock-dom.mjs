@@ -62,7 +62,22 @@ export class El {
         return i > 0 ? sibs[i - 1] : null;
     }
 
-    appendChild(c) { c.parentElement = this; this.childNodes.push(c); return c; }
+    appendChild(c) {
+        if (c.parentElement)
+            c.parentElement.removeChild(c);
+        c.parentElement = this;
+        this.childNodes.push(c);
+        return c;
+    }
+    insertBefore(n, r) {
+        if (n.parentElement)
+            n.parentElement.removeChild(n);
+        const i = this.childNodes.indexOf(r);
+        n.parentElement = this;
+        if (i < 0) this.childNodes.push(n);
+        else this.childNodes.splice(i, 0, n);
+        return n;
+    }
     removeChild(c) { this.childNodes = this.childNodes.filter(x => x !== c); return c; }
     remove() { this.parentElement?.removeChild(this); }
 
@@ -240,7 +255,9 @@ export function makeSandbox(dom, options = {}) {
             innerHeight: 900,
             location: {
                 hostname: options.hostname || 'acessar.maiscontroleerp.com.br',
-                href: options.href || `https://${options.hostname || 'acessar.maiscontroleerp.com.br'}/`
+                href: options.href || `https://${options.hostname || 'acessar.maiscontroleerp.com.br'}/`,
+                hash: options.hash || '',
+                pathname: options.pathname || '/'
             },
             getComputedStyle: el2 => ({
                 display: el2.style.display || 'block',
@@ -250,7 +267,9 @@ export function makeSandbox(dom, options = {}) {
             })
         },
         location: {
-            hostname: options.hostname || 'acessar.maiscontroleerp.com.br'
+            hostname: options.hostname || 'acessar.maiscontroleerp.com.br',
+            hash: options.hash || '',
+            pathname: options.pathname || '/'
         },
         localStorage: {
             getItem: k => (store.has(k) ? store.get(k) : null),

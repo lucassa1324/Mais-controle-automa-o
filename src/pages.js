@@ -322,6 +322,28 @@ function hasAdicionarInsumoTitle(container) {
 }
 
 
+/*
+ * O elemento esta dentro da modal de busca
+ * "Adicionar Insumo"?
+ *
+ * Diferente de isInsideDialogContainer(): na rota nova
+ * da transferencia (#/app/inventories/transfer/new) a
+ * TELA INTEIRA e um dialog MUI full-screen — a listagem
+ * de itens vive dentro de um dialog sem ser a modal.
+ * Aqui identificamos a modal de busca pelo titulo
+ * "Adicionar Insumo" (heading / id "supplies").
+ */
+export function isInsideAdicionarInsumoModal(el) {
+
+    if (!el || typeof el.closest !== 'function')
+        return false;
+
+    const dialog = getDialogAncestor(el) || el;
+
+    return hasAdicionarInsumoTitle(dialog);
+}
+
+
 /**
  * Escolhe o campo de busca da modal entre varios #keyword.
  *
@@ -666,6 +688,66 @@ export function isAdicionarInsumoPage() {
 }
 
 
+/*
+ * Tela de SAIDA do estoque (deposito / DAR SAIDA).
+ *
+ * A rota do ERP e por hash, ex.:
+ * https://acessar.maiscontroleerp.com.br/#/app/inventories/exit/new
+ */
+export function isDepositoExitScreen() {
+
+    const hash = String(
+        (typeof window !== 'undefined' && window.location?.hash) || ''
+    );
+
+    return /app\/inventories\/exit/i.test(hash);
+}
+
+
+/*
+ * Tela de TRANSFERENCIA de estoque (rota por hash).
+ *
+ * A rota do ERP e por hash, ex.:
+ * https://acessar.maiscontroleerp.com.br/#/app/inventories/transfer/new
+ *
+ * Nessa tela a listagem de itens pode vir SEM o
+ * codigo MAT, por isso a rota precisa ser reconhecida
+ * explicitamente (o botao de ordenar A-Z depende disso).
+ */
+export function isTransferenciaScreen() {
+
+    const hash = String(
+        (typeof window !== 'undefined' && window.location?.hash) || ''
+    );
+
+    return /app\/inventories\/transfer/i.test(hash);
+}
+
+
+/*
+ * O elemento esta dentro de uma modal/caixa de dialogo?
+ * (MUI Dialog, Modal, Backdrop ou as modais genericas
+ * .modal/.popup/.drawer) — nada do nosso chrome de
+ * tabela (indice/botao ordenar) dentro delas.
+ */
+export function isInsideDialogContainer(el) {
+
+    if (!el || typeof el.closest !== 'function')
+        return false;
+
+    try {
+
+        return !!el.closest(
+            DIALOG_ANCESTOR_SELECTOR +
+            ', .MuiBackdrop-root, .MuiModal-root'
+        );
+
+    } catch (e) {
+        return false;
+    }
+}
+
+
 export function isPedidoPath() {
 
     const pathname = String(
@@ -727,6 +809,12 @@ export function isTransferenciaPage() {
     );
 
     if (/transferenc/i.test(pathname))
+        return true;
+
+    /*
+     * Rota nova por hash (ex.: #/app/inventories/transfer/new).
+     */
+    if (isTransferenciaScreen())
         return true;
 
     const text = bodyText();
