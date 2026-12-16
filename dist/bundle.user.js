@@ -1,8 +1,10 @@
 // ==UserScript==
 // @name         Mais_Controle_Automação_de_Transferência
 // @namespace    http://tampermonkey.net/
-// @version      2026-11-17-v25
+// @version      2026-11-17-v26
 // @description  Automação de transferência com atalho, painel flutuante, lotes de 10, índices, ordenação A-Z e ponte Clipboard (ERP Mais Controle + AppSheet)
+// @updateURL    https://raw.githubusercontent.com/lucassa1324/Mais-controle-automa-o/main/dist/bundle.user.js
+// @downloadURL  https://raw.githubusercontent.com/lucassa1324/Mais-controle-automa-o/main/dist/bundle.user.js
 // @match        https://acessar.maiscontroleerp.com.br/*
 // @match        https://www.appsheet.com/*
 // @match        https://appsheet.com/*
