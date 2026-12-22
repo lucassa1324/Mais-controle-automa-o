@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Rateio de Devoluções de Insumos | Mais Controle</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </div>
+        <div class="brand-text">
+          <p class="brand-eyebrow">Mais Controle · Almoxarifado</p>
+          <h1>Rateio de Devoluções de Insumos</h1>
+          <p class="brand-sub">Divisão inteira por contrato / centro de custo, com a sobra destinada ao contrato de maior saldo atual.</p>
+        </div>
+      </div>
+      <div class="header-side">
+        <div class="save-indicator" id="saveIndicator" role="status" aria-live="polite">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span id="saveText">Salvo localmente</span>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-on-dark" id="btnExemplo" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2Z"/></svg>
+            Carregar Exemplo
+          </button>
+          <button class="btn btn-on-dark btn-on-dark-danger" id="btnReset" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            Limpar Cache / Resetar
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container app-main">
+    <section class="kpis" aria-label="Totais gerais">
+      <article class="kpi">
+        <div class="kpi-top">
+          <span class="kpi-label">Total de Itens</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          </span>
+        </div>
+        <div class="kpi-value" id="kpiItensValor">0</div>
+        <div class="kpi-hint" id="kpiItensHint">Aguardando dados</div>
+      </article>
+
+      <article class="kpi">
+        <div class="kpi-top">
+          <span class="kpi-label">Unidades Devolvidas</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></svg>
+          </span>
+        </div>
+        <div class="kpi-value" id="kpiUnidadesValor">0</div>
+        <div class="kpi-hint" id="kpiUnidadesHint">Nenhuma unidade devolvida</div>
+      </article>
+
+      <article class="kpi">
+        <div class="kpi-top">
+          <span class="kpi-label">Contratos Envolvidos</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
+          </span>
+        </div>
+        <div class="kpi-value" id="kpiContratosValor">0</div>
+        <div class="kpi-hint" id="kpiContratosHint">Nenhum centro de custo</div>
+      </article>
+
+      <article class="kpi kpi-status" id="kpiStatus">
+        <div class="kpi-top">
+          <span class="kpi-label">Status de Conferência</span>
+          <span class="kpi-icon" id="kpiStatusIcone" aria-hidden="true"></span>
+        </div>
+        <div class="kpi-value" id="kpiStatusValor">—</div>
+        <div class="kpi-hint" id="kpiStatusHint">Sem dados para conferir</div>
+      </article>
+    </section>
+
+    <section class="card data-section" id="dataSection" aria-labelledby="tituloDados">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="section-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+          </span>
+          <div>
+            <h2 id="tituloDados">Dados de Entrada</h2>
+            <p>Cole as tabelas do ERP / planilha ou cadastre manualmente os itens e contratos.</p>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-toggle-dados" id="btnToggleDados" type="button" aria-expanded="true" aria-controls="dataBody">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          <span id="btnToggleDadosTexto">Recolher</span>
+        </button>
+      </div>
+
+      <div class="data-body" id="dataBody">
+        <div class="entry-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Colagem rápida em lote</h3>
+              <p>Ao colar, a lista correspondente é substituída pelos dados reconhecidos. Separadores aceitos: <code>|</code>, tabulação ou <code>;</code>.</p>
+            </div>
+
+            <div class="paste-block">
+              <div class="paste-label-row">
+                <label for="txtDevolucoes">Bloco 1 — Devoluções</label>
+                <span class="format-hint">Código | Material | Quantidade Devolvida</span>
+              </div>
+              <textarea class="paste-area" id="txtDevolucoes" spellcheck="false" autocomplete="off" placeholder="1001 | Parafuso Sextavado M8 x 40mm | 10&#10;1002 | Cabo Flexível 2,5mm² Azul | 7"></textarea>
+              <div class="paste-foot">
+                <div class="parse-status" id="parseDevolucoes" aria-live="polite">Nenhum texto colado.</div>
+                <button class="btn btn-primary btn-sm" id="btnImportarDevolucoes" type="button">Importar</button>
+              </div>
+            </div>
+
+            <div class="paste-block">
+              <div class="paste-label-row">
+                <label for="txtSaldos">Bloco 2 — Saldos por Contrato</label>
+                <span class="format-hint">Código | Insumo | Qtde Estoque | Centro de Custo</span>
+              </div>
+              <textarea class="paste-area" id="txtSaldos" spellcheck="false" autocomplete="off" placeholder="1001 | Parafuso Sextavado M8 x 40mm | 9.500 | Obra Centro&#10;1001 | Parafuso Sextavado M8 x 40mm | 4.200 | Obra Norte"></textarea>
+              <div class="paste-foot">
+                <div class="parse-status" id="parseSaldos" aria-live="polite">Nenhum texto colado.</div>
+                <button class="btn btn-primary btn-sm" id="btnImportarSaldos" type="button">Importar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Entrada manual</h3>
+              <p>Adicione ou edite itens devolvidos e vincule os contratos participantes de cada item.</p>
+            </div>
+
+            <form class="manual-form" id="formDevolucao" novalidate>
+              <div class="form-title-row">
+                <h4 id="formDevTitulo">Item devolvido</h4>
+                <span class="editing-chip" id="editandoDevChip" hidden>Editando</span>
+              </div>
+              <div class="form-grid form-grid-3">
+                <div class="field">
+                  <label for="inpDevCodigo">Código MAT *</label>
+                  <input id="inpDevCodigo" type="text" autocomplete="off" placeholder="Ex.: 1001">
+                </div>
+                <div class="field">
+                  <label for="inpDevMaterial">Descrição do material</label>
+                  <input id="inpDevMaterial" type="text" autocomplete="off" placeholder="Ex.: Parafuso Sextavado M8">
+                </div>
+                <div class="field">
+                  <label for="inpDevQtd">Qtd devolvida *</label>
+                  <input id="inpDevQtd" type="text" inputmode="numeric" autocomplete="off" placeholder="Ex.: 10">
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary btn-sm" id="btnSalvarDev" type="submit">Adicionar item</button>
+                <button class="btn btn-ghost btn-sm" id="btnCancelarDev" type="button" hidden>Cancelar</button>
+                <span class="form-error" id="erroDev" role="alert"></span>
+              </div>
+            </form>
+
+            <hr class="divider">
+
+            <form class="manual-form" id="formSaldo" novalidate>
+              <div class="form-title-row">
+                <h4 id="formSaldoTitulo">Vincular contrato ao item</h4>
+                <span class="editing-chip" id="editandoSaldoChip" hidden>Editando</span>
+              </div>
+              <div class="form-grid form-grid-3">
+                <div class="field">
+                  <label for="inpSaldoCodigo">Código do item *</label>
+                  <input id="inpSaldoCodigo" type="text" list="listaItens" autocomplete="off" placeholder="Ex.: 1001">
+                  <datalist id="listaItens"></datalist>
+                </div>
+                <div class="field">
+                  <label for="inpSaldoContrato">Contrato / Centro de custo *</label>
+                  <input id="inpSaldoContrato" type="text" list="listaContratos" autocomplete="off" placeholder="Ex.: Obra Centro">
+                  <datalist id="listaContratos"></datalist>
+                </div>
+                <div class="field">
+                  <label for="inpSaldoEstoque">Estoque atual *</label>
+                  <input id="inpSaldoEstoque" type="text" inputmode="numeric" autocomplete="off" placeholder="Ex.: 9.500">
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary btn-sm" id="btnSalvarSaldo" type="submit">Vincular contrato</button>
+                <button class="btn btn-ghost btn-sm" id="btnCancelarSaldo" type="button" hidden>Cancelar</button>
+                <span class="form-error" id="erroSaldo" role="alert"></span>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="lists-grid">
+          <div class="list-card">
+            <div class="list-head">
+              <h3>Itens devolvidos <span class="count-chip" id="countDevolucoes">0</span></h3>
+            </div>
+            <div class="mini-table-wrap" id="wrapTabelaDevolucoes"></div>
+          </div>
+          <div class="list-card">
+            <div class="list-head">
+              <h3>Saldos por contrato <span class="count-chip" id="countSaldos">0</span></h3>
+            </div>
+            <div class="mini-table-wrap" id="wrapTabelaSaldos"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card views-section" aria-label="Visualizações do rateio">
+      <div class="views-bar">
+        <div class="tabs" role="tablist" aria-label="Visualizações do rateio">
+          <button class="tab" id="tab-resumo" type="button" role="tab" aria-selected="true" aria-controls="panel-resumo" data-tab="resumo">
+            Resumo das Devoluções <span class="tab-count" id="tabCountResumo">0</span>
+          </button>
+          <button class="tab" id="tab-detalhado" type="button" role="tab" aria-selected="false" aria-controls="panel-detalhado" data-tab="detalhado" tabindex="-1">
+            Rateio Detalhado <span class="tab-count" id="tabCountDetalhado">0</span>
+          </button>
+          <button class="tab" id="tab-matriz" type="button" role="tab" aria-selected="false" aria-controls="panel-matriz" data-tab="matriz" tabindex="-1">
+            Matriz Cruzada <span class="tab-count" id="tabCountMatriz">0</span>
+          </button>
+        </div>
+        <div class="views-actions">
+          <button class="btn btn-ghost btn-sm" id="btnCopiarMatriz" type="button" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            Copiar Matriz p/ Excel/Sheets
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btnExportarCsv" type="button" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            Exportar CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panel-resumo" role="tabpanel" aria-labelledby="tab-resumo"></div>
+
+      <div class="tab-panel" id="panel-detalhado" role="tabpanel" aria-labelledby="tab-detalhado" hidden>
+        <div class="filters" id="filtrosDetalhado" role="search" aria-label="Filtros do rateio detalhado">
+          <div class="field filter-search">
+            <label for="filtroTexto">Buscar</label>
+            <div class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="filtroTexto" type="search" autocomplete="off" placeholder="Código, material ou contrato">
+            </div>
+          </div>
+          <div class="field">
+            <label for="filtroItem">Item</label>
+            <select id="filtroItem"><option value="">Todos os itens</option></select>
+          </div>
+          <div class="field">
+            <label for="filtroContrato">Contrato</label>
+            <select id="filtroContrato"><option value="">Todos os contratos</option></select>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btnLimparFiltros" type="button" hidden>Limpar filtros</button>
+          <span class="filter-count" id="filtroContagem"></span>
+        </div>
+        <div id="detalhadoConteudo"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-matriz" role="tabpanel" aria-labelledby="tab-matriz" hidden></div>
+    </section>
+
+    <footer class="app-footer">
+      <p><strong>Regra do rateio:</strong> Base Igualitária = piso(Total Devolvido ÷ Contratos do item) · Sobra = Total Devolvido % Contratos do item, somada integralmente ao contrato com maior estoque atual (em empate, o primeiro contrato da lista) · Novo Saldo = Estoque Atual + Qtd a Devolver.</p>
+      <p>Os dados ficam salvos automaticamente apenas neste navegador (localStorage). Use <strong>Exportar CSV</strong> ou <strong>Copiar Matriz</strong> para levar o resultado para fora.</p>
+    </footer>
+  </main>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="rateio.js"></script>
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
